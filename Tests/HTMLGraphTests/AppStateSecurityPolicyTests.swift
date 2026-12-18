@@ -142,9 +142,8 @@ final class AppStateSecurityPolicyTests: XCTestCase {
         let staleTask = try XCTUnwrap(appState.refreshGitHubRepositories())
         try await first.waitUntilStarted(timeout: .seconds(5))
         let freshTask = try XCTUnwrap(appState.refreshGitHubRepositories())
-        try await second.waitUntilStarted(timeout: .seconds(5))
         let fresh = [GitHubRepository(owner: "octocat", name: "fresh", fullName: "octocat/fresh")]
-        second.finish(.success(fresh))
+        try await second.respond(with: .success(fresh))
         await freshTask.value
         XCTAssertEqual(appState.githubRepositories, fresh)
         XCTAssertFalse(appState.isLoadingGitHubRepositories)
