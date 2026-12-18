@@ -11,7 +11,7 @@ let package = Package(
         .executable(name: "HTMLGraph", targets: ["HTMLGraph"])
     ],
     dependencies: [
-        .package(url: "https://github.com/CoffeeLog/Dripper.git", exact: "1.0.0"),
+        .package(url: "https://github.com/CoffeeLog/Dripper.git", exact: "1.1.0"),
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.9.3"),
         .package(url: "https://github.com/scinfu/SwiftSoup.git", from: "2.8.8"),
         .package(url: "https://github.com/orlandos-nl/Citadel.git", from: "0.7.0")

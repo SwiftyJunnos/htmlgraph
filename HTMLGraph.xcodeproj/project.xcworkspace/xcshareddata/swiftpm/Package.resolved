@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/CoffeeLog/Dripper.git",
       "state" : {
-        "revision" : "ecd196f5008faf6c3d11a03e66ab67e54ddd17f7",
-        "version" : "1.0.0"
+        "revision" : "0f5cd2269a7f4990d3a145db85cce48759ccbc9b",
+        "version" : "1.1.0"
       }
     },
     {

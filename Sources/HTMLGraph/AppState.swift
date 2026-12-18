@@ -341,7 +341,9 @@ final class AppState: ObservableObject {
     private let credentialStore: any CredentialStore
     private let githubCredentialStore: any GitHubCredentialStoring
     private let githubRepositoryLoader: @Sendable (String) async throws -> [GitHubRepository]
-    private let repositoryRefresh = RefreshTask()
+    private lazy var repositoryRefresh = RefreshTask { [weak self] running in
+        self?.isLoadingGitHubRepositories = running
+    }
     /// True while restoring a vault's saved security posture, so the property
     /// `didSet`s don't immediately persist the value we just loaded back.
     private var isApplyingVaultSecurity = false
@@ -967,13 +969,11 @@ final class AppState: ObservableObject {
         githubCredentialStore.delete(clientID: clientID)
         hasGitHubOAuthToken = false
         githubRepositories = []
-        isLoadingGitHubRepositories = false
     }
 
     @discardableResult
     func refreshGitHubRepositories() -> Task<Void, Never>? {
         guard hasGitHubOAuthToken else { return nil }
-        isLoadingGitHubRepositories = true
         return repositoryRefresh.start(policy: .replace) { [weak self] in
             guard let self else { throw CancellationError() }
             let token = try await self.githubAccessToken()
@@ -982,8 +982,6 @@ final class AppState: ObservableObject {
             self?.githubRepositories = repositories
         } onFailure: { [weak self] error in
             self?.errorMessage = error.localizedDescription
-        } onFinish: { [weak self] in
-            self?.isLoadingGitHubRepositories = false
         }
     }
 

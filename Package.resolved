@@ -1,5 +1,5 @@
 {
-  "originHash" : "0b8f37faf4ac08c91141b94c45265268279a5b1eeea13c59b18c9ed8af42cba5",
+  "originHash" : "6b08bec68ca20ef874ddbe8508c1cecf8124595159790d5441c1352b0a90a840",
   "pins" : [
     {
       "identity" : "bigint",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/CoffeeLog/Dripper.git",
       "state" : {
-        "revision" : "ecd196f5008faf6c3d11a03e66ab67e54ddd17f7",
-        "version" : "1.0.0"
+        "revision" : "0f5cd2269a7f4990d3a145db85cce48759ccbc9b",
+        "version" : "1.1.0"
       }
     },
     {
