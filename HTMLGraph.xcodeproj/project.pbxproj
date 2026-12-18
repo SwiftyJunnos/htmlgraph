@@ -26,6 +26,7 @@
 		01000000000000000000010C /* InboxScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01000000000000000000000C /* InboxScanner.swift */; };
 		010000000000000000000109 /* SwiftSoup in Frameworks */ = {isa = PBXBuildFile; productRef = 010000000000000000000601 /* SwiftSoup */; };
 		010000000000000000000160 /* Citadel in Frameworks */ = {isa = PBXBuildFile; productRef = 010000000000000000000605 /* Citadel */; };
+		D11000000000000000000001 /* Dripper in Frameworks */ = {isa = PBXBuildFile; productRef = D11000000000000000000002 /* Dripper */; };
 		010000000000000000000214 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 010000000000000000000602 /* Sparkle */; };
 		010000000000000000000201 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 010000000000000000000011 /* AppState.swift */; };
 		010000000000000000000202 /* HTMLGraphApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 010000000000000000000012 /* HTMLGraphApp.swift */; };
@@ -151,6 +152,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				010000000000000000000301 /* HTMLGraphCore.framework in Frameworks */,
+				D11000000000000000000001 /* Dripper in Frameworks */,
 				010000000000000000000214 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -320,6 +322,7 @@
 			);
 			name = HTMLGraph;
 			packageProductDependencies = (
+				D11000000000000000000002 /* Dripper */,
 				010000000000000000000602 /* Sparkle */,
 			);
 			productName = HTMLGraph;
@@ -374,6 +377,7 @@
 			);
 			mainGroup = 010000000000000000000801;
 			packageReferences = (
+				D11000000000000000000003 /* XCRemoteSwiftPackageReference "Dripper" */,
 				010000000000000000000603 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				010000000000000000000600 /* XCRemoteSwiftPackageReference "SwiftSoup" */,
 				010000000000000000000604 /* XCRemoteSwiftPackageReference "Citadel" */,
@@ -623,6 +627,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		D11000000000000000000003 /* XCRemoteSwiftPackageReference "Dripper" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/CoffeeLog/Dripper.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.5.0;
+			};
+		};
 		010000000000000000000603 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/sparkle-project/Sparkle";
@@ -650,8 +662,14 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		D11000000000000000000002 /* Dripper */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D11000000000000000000003 /* XCRemoteSwiftPackageReference "Dripper" */;
+			productName = Dripper;
+		};
 		010000000000000000000602 /* Sparkle */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = D11000000000000000000003 /* XCRemoteSwiftPackageReference "Dripper" */;
 			package = 010000000000000000000603 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
 		};

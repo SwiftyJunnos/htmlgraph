@@ -1,3 +1,4 @@
+import class Dripper.RefreshTask
 import Foundation
 import HTMLGraphCore
 import OSLog
@@ -340,8 +341,7 @@ final class AppState: ObservableObject {
     private let credentialStore: any CredentialStore
     private let githubCredentialStore: any GitHubCredentialStoring
     private let githubRepositoryLoader: @Sendable (String) async throws -> [GitHubRepository]
-    private var githubRepositoryTask: Task<Void, Never>?
-    private var githubRepositoryGeneration = UUID()
+    private let repositoryRefresh = RefreshTask()
     /// True while restoring a vault's saved security posture, so the property
     /// `didSet`s don't immediately persist the value we just loaded back.
     private var isApplyingVaultSecurity = false
@@ -963,38 +963,27 @@ final class AppState: ObservableObject {
     func disconnectGitHub() {
         let clientID = githubOAuthClientID.trimmingCharacters(in: .whitespacesAndNewlines)
         cancelGitHubDeviceFlow()
-        githubRepositoryGeneration = UUID()
-        githubRepositoryTask?.cancel()
-        githubRepositoryTask = nil
+        repositoryRefresh.cancel()
         githubCredentialStore.delete(clientID: clientID)
         hasGitHubOAuthToken = false
         githubRepositories = []
         isLoadingGitHubRepositories = false
     }
 
-    func refreshGitHubRepositories() {
-        guard hasGitHubOAuthToken else { return }
-        githubRepositoryTask?.cancel()
-        githubRepositoryGeneration = UUID()
-        let generation = githubRepositoryGeneration
+    @discardableResult
+    func refreshGitHubRepositories() -> Task<Void, Never>? {
+        guard hasGitHubOAuthToken else { return nil }
         isLoadingGitHubRepositories = true
-
-        githubRepositoryTask = Task { [weak self, generation] in
-            do {
-                guard let self else { return }
-                let token = try await self.githubAccessToken()
-                let repositories = try await self.githubRepositoryLoader(token)
-                guard self.githubRepositoryGeneration == generation else { return }
-                self.githubRepositories = repositories
-            } catch is CancellationError {
-            } catch {
-                if self?.githubRepositoryGeneration == generation {
-                    self?.errorMessage = error.localizedDescription
-                }
-            }
-            guard self?.githubRepositoryGeneration == generation else { return }
+        return repositoryRefresh.start(policy: .replace) { [weak self] in
+            guard let self else { throw CancellationError() }
+            let token = try await self.githubAccessToken()
+            return try await self.githubRepositoryLoader(token)
+        } onSuccess: { [weak self] repositories in
+            self?.githubRepositories = repositories
+        } onFailure: { [weak self] error in
+            self?.errorMessage = error.localizedDescription
+        } onFinish: { [weak self] in
             self?.isLoadingGitHubRepositories = false
-            self?.githubRepositoryTask = nil
         }
     }
 
