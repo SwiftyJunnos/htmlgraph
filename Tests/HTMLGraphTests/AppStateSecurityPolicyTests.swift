@@ -1,3 +1,4 @@
+import class Dripper.TestRequest
 @testable import HTMLGraph
 import HTMLGraphCore
 import XCTest
@@ -126,50 +127,75 @@ final class AppStateSecurityPolicyTests: XCTestCase {
     func testGitHubRepositoryRefreshIgnoresStaleCompletion() async throws {
         let credentials = InMemoryGitHubCredentialStore()
         try credentials.save(GitHubOAuthToken(accessToken: "token-a"), clientID: "client-a")
-        let probe = GitHubRepositoryLoaderProbe()
+        let first = TestRequest<[GitHubRepository]>()
+        let second = TestRequest<[GitHubRepository]>()
+        var requests = [first, second]
+        let next: @MainActor @Sendable () async throws -> [GitHubRepository] = {
+            try await requests.removeFirst().fetch()
+        }
         let appState = AppState(
             githubCredentialStore: credentials,
             githubOAuthClientID: "client-a",
-            githubRepositoryLoader: { token in
-                try await probe.load(token: token)
-            }
+            githubRepositoryLoader: { _ in try await next() }
         )
 
-        appState.refreshGitHubRepositories()
-        await probe.waitForCalls(1)
-        appState.refreshGitHubRepositories()
-        await probe.waitForCalls(2)
-
+        let staleTask = try XCTUnwrap(appState.refreshGitHubRepositories())
+        try await first.waitUntilStarted(timeout: .seconds(5))
+        let freshTask = try XCTUnwrap(appState.refreshGitHubRepositories())
+        try await second.waitUntilStarted(timeout: .seconds(5))
         let fresh = [GitHubRepository(owner: "octocat", name: "fresh", fullName: "octocat/fresh")]
-        await probe.resolveCall(1, repositories: fresh)
-        try await waitUntil {
-            appState.githubRepositories == fresh && !appState.isLoadingGitHubRepositories
-        }
-
-        await probe.resolveCall(0, repositories: [
-            GitHubRepository(owner: "octocat", name: "stale", fullName: "octocat/stale")
-        ])
-        try await Task.sleep(nanoseconds: 10_000_000)
-
+        second.finish(.success(fresh))
+        await freshTask.value
         XCTAssertEqual(appState.githubRepositories, fresh)
         XCTAssertFalse(appState.isLoadingGitHubRepositories)
+
+        first.finish(.success([]))
+        await staleTask.value
+        XCTAssertTrue(first.wasCancelled)
+        XCTAssertEqual(appState.githubRepositories, fresh)
+        XCTAssertFalse(appState.isLoadingGitHubRepositories)
+    }
+
+    func testGitHubDisconnectIgnoresLateFailure() async throws {
+        let credentials = InMemoryGitHubCredentialStore()
+        try credentials.save(GitHubOAuthToken(accessToken: "token-a"), clientID: "client-a")
+        let request = TestRequest<[GitHubRepository]>()
+        let appState = AppState(
+            githubCredentialStore: credentials,
+            githubOAuthClientID: "client-a",
+            githubRepositoryLoader: { _ in try await request.fetch() }
+        )
+        let task = try XCTUnwrap(appState.refreshGitHubRepositories())
+        try await request.waitUntilStarted(timeout: .seconds(5))
+        XCTAssertTrue(appState.isLoadingGitHubRepositories)
+        appState.disconnectGitHub()
+        request.finish(.failure(URLError(.timedOut)))
+        await task.value
+        XCTAssertTrue(request.wasCancelled)
+        XCTAssertNil(appState.errorMessage)
+        XCTAssertTrue(appState.githubRepositories.isEmpty)
+        XCTAssertFalse(appState.isLoadingGitHubRepositories)
+    }
+
+    func testGitHubRefreshFinishesOnCancellationAndReportsOtherErrors() async throws {
+        for error: any Error in [CancellationError(), URLError(.timedOut)] {
+            let credentials = InMemoryGitHubCredentialStore()
+            try credentials.save(GitHubOAuthToken(accessToken: "token-a"), clientID: "client-a")
+            let appState = AppState(
+                githubCredentialStore: credentials,
+                githubOAuthClientID: "client-a",
+                githubRepositoryLoader: { _ in throw error }
+            )
+            let task = try XCTUnwrap(appState.refreshGitHubRepositories())
+            await task.value
+            XCTAssertFalse(appState.isLoadingGitHubRepositories)
+            XCTAssertEqual(appState.errorMessage, error is CancellationError ? nil : error.localizedDescription)
+        }
     }
 
     private func scratchDefaults() -> (UserDefaults, String) {
         let suite = "AppStateSecurityTests-\(UUID().uuidString)"
         return (UserDefaults(suiteName: suite)!, suite)
-    }
-
-    private func waitUntil(
-        _ condition: () -> Bool,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) async throws {
-        for _ in 0..<100 {
-            if condition() { return }
-            try await Task.sleep(nanoseconds: 1_000_000)
-        }
-        XCTFail("Timed out waiting for condition.", file: file, line: line)
     }
 
     func testVaultStatusPresentationReflectsClosedIndexingAndOpenStates() {
@@ -411,26 +437,6 @@ final class AppStateSecurityPolicyTests: XCTestCase {
         }
 
         return rootURL
-    }
-}
-
-private actor GitHubRepositoryLoaderProbe {
-    private var continuations: [CheckedContinuation<[GitHubRepository], any Error>] = []
-
-    func load(token: String) async throws -> [GitHubRepository] {
-        try await withCheckedThrowingContinuation { continuation in
-            continuations.append(continuation)
-        }
-    }
-
-    func waitForCalls(_ count: Int) async {
-        while continuations.count < count {
-            await Task.yield()
-        }
-    }
-
-    func resolveCall(_ index: Int, repositories: [GitHubRepository]) {
-        continuations[index].resume(returning: repositories)
     }
 }
 
